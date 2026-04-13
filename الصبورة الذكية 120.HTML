@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART BOARD PRO - FINAL PRODUCTION</title>
+    <style>
+        :root { --bg-dark: #0d1117; --panel-bg: #161b22; --accent-blue: #2f81f7; --accent-green: #238636; --danger: #da3633; --border: #30363d; --text: #c9d1d9; }
+        body, html { margin: 0; padding: 0; height: 100%; background: var(--bg-dark); color: var(--text); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+        .app-container { display: flex; height: 100vh; }
+
+        /* Toolbar (Left) */
+        .sidebar { width: 110px; background: var(--panel-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 15px 5px; gap: 8px; z-index: 100; overflow-y: auto; }
+        .btn { width: 85px; padding: 8px 5px; background: #21262d; border: 1px solid var(--border); border-radius: 6px; color: white; cursor: pointer; font-size: 0.65rem; font-weight: bold; text-transform: uppercase; transition: 0.2s; text-align: center; }
+        .btn:hover { background: #30363d; }
+        .btn.active { background: var(--accent-blue); border-color: white; }
+
+        /* Canvas Area */
+        .canvas-area { flex-grow: 1; position: relative; background: #111; overflow: hidden; }
+        #canvas { display: block; cursor: crosshair; }
+        .grid { background-image: radial-gradient(#30363d 1px, transparent 1px); background-size: 40px 40px; }
+        
+        .school-name { position: absolute; top: 15px; left: 15px; color: #58a6ff; font-weight: bold; pointer-events: none; z-index: 10; font-size: 1.1rem; text-shadow: 1px 1px 2px #000; }
+
+        /* Smart Bars (Floating) */
+        .smart-bar { position: absolute; left: 50%; transform: translateX(-50%); background: var(--panel-bg); padding: 8px 15px; border-radius: 8px; border: 1px solid var(--border); display: flex; gap: 8px; opacity: 0.1; transition: 0.3s; z-index: 1000; box-shadow: 0 4px 15px rgba(0,0,0,0.5); align-items: center; }
+        .smart-bar:hover { opacity: 1; }
+        .top-bar { top: 15px; }
+        .bottom-bar { bottom: 15px; }
+        .smart-btn { padding: 6px 12px; background: #21262d; border: 1px solid var(--border); border-radius: 4px; color: white; cursor: pointer; font-size: 0.75rem; font-weight: bold; transition: 0.2s; }
+        .smart-btn:hover { background: #30363d; }
+        .smart-btn.active { background: var(--accent-blue); }
+
+        /* Media Box */
+        .media-container { position: absolute; border: 2px solid var(--accent-blue); background: #000; resize: both; overflow: auto; min-width: 150px; min-height: 100px; cursor: move; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 50; }
+        .media-container img, .media-container video { width: 100%; height: 100%; pointer-events: none; }
+        .close-btn { position: absolute; top: 0; right: 0; background: var(--danger); color: white; border: none; cursor: pointer; font-size: 10px; z-index: 10; padding: 2px 6px; }
+
+        /* Side Panel (Right) */
+        .side-panel { width: 300px; background: var(--panel-bg); border-left: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; z-index: 100; }
+        .card { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 15px; }
+        input[type="text"] { width: 100%; padding: 8px; background: #010409; border: 1px solid var(--border); color: white; border-radius: 4px; box-sizing: border-box; }
+        .action { background: var(--accent-green); color: white; border: none; padding: 10px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <aside class="sidebar">
+        <input type="color" id="color" value="#ffffff" style="width: 70px; height: 35px; border:none; cursor:pointer;" title="Pen Color">
+        <input type="range" id="size" min="1" max="50" value="5" title="Pen Size">
+        <hr width="80%" style="opacity:0.2; margin: 5px 0;">
+        <button class="btn active tool" data-mode="pen">Normal Pen</button>
+        <button class="btn tool" data-mode="highlighter">Highlighter</button>
+        <button class="btn tool" data-mode="marker">Marker</button>
+        <button class="btn tool" data-mode="eraser">Eraser</button>
+        <hr width="80%" style="opacity:0.2; margin: 5px 0;">
+        <button class="btn" id="undo">Undo</button>
+        <button class="btn" id="redo">Redo</button>
+        <button class="btn" id="g">Grid</button>
+        <button class="btn" id="s" style="background:var(--accent-blue)">Save</button>
+        <button class="btn" id="c" style="background:var(--danger)">Clear</button>
+    </aside>
+
+    <main class="canvas-area" id="board">
+        <div class="school-name">Mohamed Allia School - Ghamra El-Oued</div>
+        
+        <div class="smart-bar top-bar">
+            <span style="font-size: 12px; color: #8b949e; margin-right: 5px;">Shapes:</span>
+            <button class="smart-btn tool" data-mode="rect">Rectangle</button>
+            <button class="smart-btn tool" data-mode="circ">Circle</button>
+            <button class="smart-btn tool" data-mode="tri">Triangle</button>
+            <button class="smart-btn tool" data-mode="line">Line</button>
+        </div>
+
+        <div class="smart-bar bottom-bar">
+            <button class="smart-btn tool" data-mode="text">Add Text</button>
+            <label class="smart-btn" style="margin:0;">Add Image <input type="file" id="imgIn" accept="image/*" style="display:none"></label>
+            <label class="smart-btn" style="margin:0;">Add Video <input type="file" id="vidIn" accept="video/*" style="display:none"></label>
+            <span style="width: 1px; height: 20px; background: var(--border); margin: 0 5px;"></span>
+            <button class="smart-btn" id="bg">Set BG Color</button>
+        </div>
+
+        <canvas id="canvas"></canvas>
+    </main>
+
+    <aside class="side-panel">
+        <h3 style="margin:0; text-align:center;">SMART BOARD PRO</h3>
+        <div class="card">
+            <h4>Calculator</h4>
+            <input type="text" id="calcIn" placeholder="e.g. 10*5">
+            <div id="calcOut" style="margin-top:10px; color:#f1c40f; font-weight:bold;">= -</div>
+        </div>
+        <div class="card">
+            <h4>Session Notes</h4>
+            <div id="notesList" style="height:150px; overflow-y:auto; font-size:0.8rem;"></div>
+            <input type="text" id="noteIn" placeholder="New note...">
+            <button class="action" id="addNote">POST</button>
+        </div>
+    </aside>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d'), board = document.getElementById('board');
+    let isDrawing = false, mode = 'pen', snapshot, startX, startY;
+    let history = [], step = -1, currentBgColor = "#111";
+
+    function saveState() {
+        step++;
+        if (step < history.length) history.length = step;
+        history.push(canvas.toDataURL());
+    }
+
+    function init() { 
+        canvas.width = board.clientWidth; 
+        canvas.height = window.innerHeight; 
+        ctx.fillStyle = currentBgColor; 
+        ctx.fillRect(0,0,canvas.width,canvas.height); 
+        history = []; step = -1; saveState();
+    }
+    window.onresize = init; init();
+
+    const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX || e.touches[0].clientX) - r.left, y: (e.clientY || e.touches[0].clientY) - r.top }; };
+
+    canvas.onmousedown = (e) => {
+        const p = pos(e);
+        if(mode === 'text') { 
+            const txt = prompt("Enter Text:"); 
+            if(txt) { ctx.fillStyle = document.getElementById('color').value; ctx.font = (document.getElementById('size').value * 3 + 10) + "px Arial"; ctx.fillText(txt, p.x, p.y); saveState(); } 
+            return; 
+        }
+        isDrawing = true; startX = p.x; startY = p.y;
+        snapshot = ctx.getImageData(0,0,canvas.width,canvas.height); 
+        ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    };
+
+    canvas.onmousemove = (e) => {
+        if(!isDrawing) return; const p = pos(e);
+        
+        ctx.lineWidth = document.getElementById('size').value; 
+        ctx.strokeStyle = (mode === 'eraser') ? currentBgColor : document.getElementById('color').value;
+        
+        // ÅÚÏÇÏÇÊ ÃäæÇÚ ÇáÃÞáÇã
+        ctx.globalAlpha = (mode === 'highlighter') ? 0.3 : 1.0;
+        ctx.lineCap = (mode === 'marker') ? 'square' : 'round';
+
+        if (mode === 'pen' || mode === 'highlighter' || mode === 'marker' || mode === 'eraser') {
+            ctx.lineTo(p.x, p.y); ctx.stroke();
+        } else {
+            ctx.putImageData(snapshot, 0, 0);
+            if (mode === 'rect') ctx.strokeRect(startX, startY, p.x - startX, p.y - startY);
+            else if (mode === 'circ') { ctx.beginPath(); ctx.arc(startX, startY, Math.hypot(p.x - startX, p.y - startY), 0, Math.PI * 2); ctx.stroke(); }
+            else if (mode === 'line') { ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+            else if (mode === 'tri') { ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(p.x, p.y); ctx.lineTo(startX, p.y); ctx.closePath(); ctx.stroke(); }
+        }
+    };
+
+    canvas.onmouseup = () => { 
+        if(isDrawing) { 
+            isDrawing = false; 
+            ctx.globalAlpha = 1.0; // Reset alpha
+            saveState(); 
+        } 
+    };
+
+    // Media Logic
+    function addMedia(el) {
+        const div = document.createElement('div'); div.className = 'media-container';
+        div.style.left = '100px'; div.style.top = '100px';
+        const close = document.createElement('button'); close.className = 'close-btn'; close.innerText = 'X';
+        close.onclick = () => div.remove();
+        div.appendChild(close); div.appendChild(el); board.appendChild(div);
+        div.onmousedown = (e) => { if(e.target.className === 'close-btn') return; let shiftX = e.clientX - div.offsetLeft, shiftY = e.clientY - div.offsetTop; document.onmousemove = (ev) => { div.style.left = ev.clientX - shiftX + 'px'; div.style.top = ev.clientY - shiftY + 'px'; }; document.onmouseup = () => document.onmousemove = null; };
+    }
+
+    document.getElementById('imgIn').onchange = (e) => { const img = new Image(); img.src = URL.createObjectURL(e.target.files[0]); addMedia(img); };
+    document.getElementById('vidIn').onchange = (e) => { const vid = document.createElement('video'); vid.src = URL.createObjectURL(e.target.files[0]); vid.controls = true; addMedia(vid); };
+
+    // Tool Selection Logic
+    document.querySelectorAll('.tool').forEach(btn => {
+        btn.onclick = (e) => {
+            mode = e.target.getAttribute('data-mode');
+            document.querySelectorAll('.tool').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+        };
+    });
+
+    // Other Buttons Logic
+    document.getElementById('undo').onclick = () => { if(step > 0) { step--; const img = new Image(); img.src = history[step]; img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0); }; } };
+    document.getElementById('redo').onclick = () => { if(step < history.length - 1) { step++; const img = new Image(); img.src = history[step]; img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0); }; } };
+    document.getElementById('g').onclick = () => board.classList.toggle('grid');
+    document.getElementById('c').onclick = init;
+    document.getElementById('s').onclick = () => { const a = document.createElement('a'); a.href = canvas.toDataURL(); a.download = 'board.png'; a.click(); };
+    document.getElementById('bg').onclick = () => { currentBgColor = document.getElementById('color').value; ctx.fillStyle = currentBgColor; ctx.fillRect(0,0,canvas.width,canvas.height); saveState(); };
+
+    // Notes & Calc
+    document.getElementById('calcIn').oninput = (e) => { try { document.getElementById('calcOut').innerText = "= " + eval(e.target.value); } catch {} };
+    document.getElementById('addNote').onclick = () => { const inp = document.getElementById('noteIn'); if(!inp.value) return; const n = document.createElement('div'); n.innerText = "• " + inp.value; n.style.marginBottom = "5px"; document.getElementById('notesList').appendChild(n); inp.value = ''; };
+</script>
+</body>
+</html>
